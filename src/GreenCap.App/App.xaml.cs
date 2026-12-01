@@ -1,0 +1,322 @@
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Windows;
+using System.Windows.Forms;
+using GreenCap.App.Services;
+using GreenCap.App.Windows;
+using GreenCap.Core.Models;
+using GreenCap.Core.Services;
+
+namespace GreenCap.App;
+
+public partial class App : System.Windows.Application
+{
+    private Mutex? _singleInstanceMutex;
+    private SettingsService _settingsService = null!;
+    private StartupService _startupService = null!;
+    private GlobalHotkeyService _hotkeyService = null!;
+    private TrayIconService _trayService = null!;
+    private AppSettings _settings = null!;
+
+    private bool _isCapturing;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            args.Handled = true;
+            System.Windows.MessageBox.Show(
+                $"Ocurrió un error inesperado en screenCap:\n{args.Exception.Message}",
+                "screenCap",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        };
+
+        _singleInstanceMutex = new Mutex(true, @"Local\screenCap_SingleInstance_Mutex", out bool createdNew);
+        if (!createdNew)
+        {
+            Shutdown();
+            return;
+        }
+
+        _settingsService = new SettingsService();
+        _startupService = new StartupService();
+        _settings = _settingsService.Load();
+
+        // Sincronizar registro de inicio con Windows si es la primera ejecución o está habilitado
+        if (!File.Exists(_settingsService.SettingsPath))
+        {
+            _startupService.SetEnabled(_settings.StartWithWindows);
+            _settingsService.Save(_settings);
+        }
+        else
+        {
+            _settings.StartWithWindows = _startupService.IsEnabled();
+        }
+
+        _trayService = new TrayIconService(_settings);
+        _trayService.CaptureRegionRequested += async (_, _) => await StartRegionCaptureAsync(OverlaySelectionMode.Region);
+        _trayService.CaptureScrollRequested += async (_, _) => await StartScrollCaptureAsync();
+        _trayService.CaptureWindowRequested += async (_, _) => await StartRegionCaptureAsync(OverlaySelectionMode.Window);
+        _trayService.CaptureFullScreenRequested += (_, _) => CaptureFullScreen();
+        _trayService.OpenFolderRequested += (_, _) => OpenCapturesFolder();
+        _trayService.OpenSettingsRequested += (_, _) => OpenSettings();
+        _trayService.ExitRequested += (_, _) => Shutdown();
+
+        _hotkeyService = new GlobalHotkeyService();
+        _hotkeyService.HotkeyPressed += OnHotkeyPressed;
+        var (rOk, sOk, wOk) = _hotkeyService.RegisterAll(_settings);
+
+        bool silentBoot = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
+        if (!silentBoot && _settings.ShowNotifications)
+        {
+            var regionKey = GlobalHotkeyService.FormatHotkey(_settings.RegionHotkeyModifiers, _settings.RegionHotkeyKey);
+            var scrollKey = GlobalHotkeyService.FormatHotkey(_settings.ScrollHotkeyModifiers, _settings.ScrollHotkeyKey);
+            string msg = $"Listo en la bandeja del sistema.\nÁrea: {regionKey} · Scroll: {scrollKey}";
+            if (!rOk || !sOk || !wOk)
+                msg += "\n(Algunos atajos ya estaban en uso por otra app; ajústalos en Configuración).";
+
+            _trayService.ShowBalloon("screenCap activo", msg, ToolTipIcon.Info, 3000);
+        }
+    }
+
+    private async void OnHotkeyPressed(object? sender, HotkeyAction action)
+    {
+        switch (action)
+        {
+            case HotkeyAction.CaptureRegion:
+                await StartRegionCaptureAsync(OverlaySelectionMode.Region);
+                break;
+            case HotkeyAction.CaptureScroll:
+                await StartScrollCaptureAsync();
+                break;
+            case HotkeyAction.CaptureWindow:
+                await StartRegionCaptureAsync(OverlaySelectionMode.Window);
+                break;
+        }
+    }
+
+    private async Task StartRegionCaptureAsync(OverlaySelectionMode mode)
+    {
+        if (_isCapturing) return;
+        _isCapturing = true;
+        try
+        {
+            await Task.Delay(80); // Dejar cerrar menú contextual de bandeja si se invocó desde ahí
+            var virtualBounds = ScreenCaptureService.GetVirtualScreenBounds();
+            using var frozen = ScreenCaptureService.CaptureVirtualScreen();
+            var windows = ScreenCaptureService.EnumerateVisibleWindows();
+
+            var overlay = new SelectionOverlayWindow(frozen, virtualBounds, mode, windows);
+            overlay.ShowDialog();
+
+            if (!overlay.SelectionConfirmed || overlay.SelectedPhysicalRect.IsEmpty)
+                return;
+
+            var sel = overlay.SelectedPhysicalRect;
+            // Recortar directamente del bitmap congelado (captura instantánea incluso de menús efímeros)
+            var relativeRect = new Rectangle(
+                sel.Left - virtualBounds.Left,
+                sel.Top - virtualBounds.Top,
+                sel.Width,
+                sel.Height);
+
+            var clipped = Rectangle.Intersect(new Rectangle(0, 0, frozen.Width, frozen.Height), relativeRect);
+            if (clipped.Width < 2 || clipped.Height < 2) return;
+
+            using var captured = new Bitmap(clipped.Width, clipped.Height);
+            using (var g = Graphics.FromImage(captured))
+            {
+                g.DrawImage(frozen, new Rectangle(0, 0, clipped.Width, clipped.Height), clipped, GraphicsUnit.Pixel);
+            }
+
+            HandlePostCapture(captured, subtitle: mode == OverlaySelectionMode.Window ? "Ventana" : "Área");
+        }
+        finally
+        {
+            _isCapturing = false;
+        }
+    }
+
+    private async Task StartScrollCaptureAsync()
+    {
+        if (_isCapturing) return;
+        _isCapturing = true;
+        try
+        {
+            await Task.Delay(80);
+            var virtualBounds = ScreenCaptureService.GetVirtualScreenBounds();
+            using var frozen = ScreenCaptureService.CaptureVirtualScreen();
+            var windows = ScreenCaptureService.EnumerateVisibleWindows();
+
+            var overlay = new SelectionOverlayWindow(frozen, virtualBounds, OverlaySelectionMode.ScrollRegion, windows);
+            overlay.ShowDialog();
+
+            if (!overlay.SelectionConfirmed || overlay.SelectedPhysicalRect.IsEmpty)
+                return;
+
+            using var result = await ScrollingCaptureService.CaptureAsync(overlay.SelectedPhysicalRect, _settings);
+            if (result == null) return;
+
+            string subtitle = $"Scroll ({result.FrameCount} frames)";
+            if (result.StickyHeaderHeight > 0 || result.StickyFooterHeight > 0)
+                subtitle += " · Sticky limpio";
+
+            string? notice = result.Warnings.Count > 0 ? string.Join(" | ", result.Warnings) : null;
+            HandlePostCapture(result.Image, subtitle, notice);
+        }
+        catch (Exception ex)
+        {
+            _trayService.ShowBalloon("Error en captura con scroll", ex.Message, ToolTipIcon.Error, 3500);
+        }
+        finally
+        {
+            _isCapturing = false;
+        }
+    }
+
+    private void CaptureFullScreen()
+    {
+        if (_isCapturing) return;
+        _isCapturing = true;
+        try
+        {
+            Thread.Sleep(120);
+            using var full = ScreenCaptureService.CaptureVirtualScreen();
+            HandlePostCapture(full, subtitle: "Pantalla completa");
+        }
+        finally
+        {
+            _isCapturing = false;
+        }
+    }
+
+    private void HandlePostCapture(Bitmap captured, string? subtitle = null, string? editorNotice = null)
+    {
+        switch (_settings.DefaultPostCaptureAction)
+        {
+            case PostCaptureAction.OpenEditor:
+                OpenEditor(captured, editorNotice);
+                break;
+
+            case PostCaptureAction.CopyToClipboard:
+                ScreenCaptureService.CopyToClipboard(captured);
+                Notify("Copiado al portapapeles", $"{captured.Width} × {captured.Height} px");
+                break;
+
+            case PostCaptureAction.SaveQuick:
+                var savedPath = SaveQuick(captured);
+                Notify("Captura guardada", Path.GetFileName(savedPath));
+                break;
+
+            case PostCaptureAction.CopyAndSave:
+                ScreenCaptureService.CopyToClipboard(captured);
+                var pathBoth = SaveQuick(captured);
+                Notify("Copiada y guardada", Path.GetFileName(pathBoth));
+                break;
+
+            default:
+                var quick = new QuickPostCaptureWindow(captured, subtitle);
+                quick.ShowDialog();
+                switch (quick.Choice)
+                {
+                    case QuickMenuChoice.OpenEditor:
+                        OpenEditor(captured, editorNotice);
+                        break;
+                    case QuickMenuChoice.CopyToClipboard:
+                        ScreenCaptureService.CopyToClipboard(captured);
+                        Notify("Copiado al portapapeles", $"{captured.Width} × {captured.Height} px");
+                        break;
+                    case QuickMenuChoice.SaveQuick:
+                        var p = SaveQuick(captured);
+                        Notify("Captura guardada", Path.GetFileName(p));
+                        break;
+                    case QuickMenuChoice.SaveAs:
+                        SaveAs(captured);
+                        break;
+                }
+                break;
+        }
+    }
+
+    private void OpenEditor(Bitmap bitmap, string? notice = null)
+    {
+        var editor = new EditorWindow(bitmap, _settings, _settingsService, notice);
+        editor.Show();
+        editor.Activate();
+    }
+
+    private string SaveQuick(Bitmap bitmap)
+    {
+        var path = _settingsService.BuildDefaultFilePath(_settings);
+        ScreenCaptureService.SaveBitmap(bitmap, path, _settings.ImageFormat, _settings.JpegQuality);
+        return path;
+    }
+
+    private void SaveAs(Bitmap bitmap)
+    {
+        Directory.CreateDirectory(_settings.SaveDirectory);
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Guardar captura de screenCap",
+            InitialDirectory = _settings.SaveDirectory,
+            FileName = Path.GetFileName(_settingsService.BuildDefaultFilePath(_settings)),
+            Filter = "PNG (*.png)|*.png|JPEG (*.jpg)|*.jpg|BMP (*.bmp)|*.bmp"
+        };
+
+        if (dlg.ShowDialog() == true)
+        {
+            var ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+            var fmt = ext switch
+            {
+                ".jpg" or ".jpeg" => SaveImageFormat.Jpg,
+                ".bmp" => SaveImageFormat.Bmp,
+                _ => SaveImageFormat.Png
+            };
+            ScreenCaptureService.SaveBitmap(bitmap, dlg.FileName, fmt, _settings.JpegQuality);
+            Notify("Captura guardada", Path.GetFileName(dlg.FileName));
+        }
+    }
+
+    private void OpenCapturesFolder()
+    {
+        Directory.CreateDirectory(_settings.SaveDirectory);
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = _settings.SaveDirectory,
+            UseShellExecute = true
+        });
+    }
+
+    private void OpenSettings()
+    {
+        var win = new SettingsWindow(_settings);
+        if (win.ShowDialog() == true)
+        {
+            _settings = win.ResultSettings;
+            _settingsService.Save(_settings);
+            _startupService.SetEnabled(_settings.StartWithWindows);
+            _hotkeyService.RegisterAll(_settings);
+            _trayService.UpdateShortcutLabels(_settings);
+            Notify("Configuración guardada", "Los cambios se aplicaron correctamente.");
+        }
+    }
+
+    private void Notify(string title, string message)
+    {
+        if (_settings.ShowNotifications)
+            _trayService.ShowBalloon(title, message, ToolTipIcon.Info, 2200);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _hotkeyService?.Dispose();
+        _trayService?.Dispose();
+        _singleInstanceMutex?.ReleaseMutex();
+        _singleInstanceMutex?.Dispose();
+        base.OnExit(e);
+    }
+}

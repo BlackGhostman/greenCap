@@ -1,0 +1,12 @@
+d:\apps\greenCap\src\GreenCap.Core\bin\Release\net8.0-windows\GreenCap.Core.deps.json
+d:\apps\greenCap\src\GreenCap.Core\bin\Release\net8.0-windows\GreenCap.Core.dll
+d:\apps\greenCap\src\GreenCap.Core\bin\Release\net8.0-windows\GreenCap.Core.pdb
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\GreenCap.Core.GeneratedMSBuildEditorConfig.editorconfig
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\GreenCap.Core.AssemblyInfoInputs.cache
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\GreenCap.Core.AssemblyInfo.cs
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\GreenCap.Core.csproj.CoreCompileInputs.cache
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\GreenCap.Core.sourcelink.json
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\GreenCap.Core.dll
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\refint\GreenCap.Core.dll
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\GreenCap.Core.pdb
+d:\apps\greenCap\src\GreenCap.Core\obj\Release\net8.0-windows\ref\GreenCap.Core.dll

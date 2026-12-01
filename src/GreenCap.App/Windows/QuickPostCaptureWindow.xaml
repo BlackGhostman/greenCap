@@ -1,0 +1,107 @@
+<Window x:Class="GreenCap.App.Windows.QuickPostCaptureWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="screenCap"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="290"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        KeyDown="Window_KeyDown">
+    <Window.Resources>
+        <Style x:Key="ActionBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#FF1F2937" />
+            <Setter Property="Foreground" Value="#FFF3F4F6" />
+            <Setter Property="BorderBrush" Value="#FF374151" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF2D3A4F" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF22C55E" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Background="#F5111827"
+            BorderBrush="#FF22C55E"
+            BorderThickness="1.3"
+            CornerRadius="10"
+            Padding="12">
+        <StackPanel>
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Assets/logo.png" Width="28" Height="28" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="screenCap" Foreground="#FF22C55E" FontWeight="Bold" FontSize="13.5" FontFamily="Segoe UI" />
+                        <TextBlock x:Name="InfoText" Foreground="#FF9CA3AF" FontSize="11" FontFamily="Segoe UI" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="1" Content="✕" Width="26" Height="26"
+                        Background="Transparent" Foreground="#FF9CA3AF" BorderThickness="0"
+                        Cursor="Hand" Click="Discard_Click" ToolTip="Descartar (Esc)" />
+            </Grid>
+
+            <!-- Miniatura -->
+            <Border Background="#FF0B1120" BorderBrush="#FF374151" BorderThickness="1" CornerRadius="6" Padding="4" Margin="0,0,0,10" MaxHeight="130">
+                <Image x:Name="PreviewImage" Stretch="Uniform" MaxHeight="120" RenderOptions.BitmapScalingMode="HighQuality" />
+            </Border>
+
+            <Button Style="{StaticResource ActionBtnStyle}" Background="#FF14532D" BorderBrush="#FF22C55E" Click="OpenEditor_Click">
+                <DockPanel Width="236">
+                    <TextBlock Text="Abrir en Editor" FontWeight="SemiBold" />
+                    <TextBlock Text="E / Enter" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="#FF86EFAC" FontSize="11" VerticalAlignment="Center" />
+                </DockPanel>
+            </Button>
+
+            <Button Style="{StaticResource ActionBtnStyle}" Click="Copy_Click">
+                <DockPanel Width="236">
+                    <TextBlock Text="Copiar al portapapeles" />
+                    <TextBlock Text="C" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="#FF9CA3AF" FontSize="11" VerticalAlignment="Center" />
+                </DockPanel>
+            </Button>
+
+            <Button Style="{StaticResource ActionBtnStyle}" Click="SaveQuick_Click">
+                <DockPanel Width="236">
+                    <TextBlock Text="Guardar rápido" />
+                    <TextBlock Text="S" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="#FF9CA3AF" FontSize="11" VerticalAlignment="Center" />
+                </DockPanel>
+            </Button>
+
+            <Button Style="{StaticResource ActionBtnStyle}" Click="SaveAs_Click">
+                <DockPanel Width="236">
+                    <TextBlock Text="Guardar como..." />
+                    <TextBlock Text="A" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="#FF9CA3AF" FontSize="11" VerticalAlignment="Center" />
+                </DockPanel>
+            </Button>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,210 @@
+<Window x:Class="GreenCap.App.Windows.EditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="screenCap — Editor"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="1160"
+        Height="760"
+        MinWidth="820"
+        MinHeight="520"
+        Background="#FF0F172A"
+        WindowStartupLocation="CenterScreen"
+        KeyDown="Window_KeyDown">
+    <Window.Resources>
+        <Style x:Key="TopBtn" TargetType="Button">
+            <Setter Property="Background" Value="#FF1E293B" />
+            <Setter Property="Foreground" Value="#FFE2E8F0" />
+            <Setter Property="BorderBrush" Value="#FF334155" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF334155" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ToolToggleBtn" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="EditorTools" />
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#FFCBD5E1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF1E293B" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FF14532D" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF22C55E" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ColorDot" TargetType="Button">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="#AAFFFFFF" BorderThickness="1.3" CornerRadius="10" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Barra superior principal -->
+        <Border DockPanel.Dock="Top" Background="#FF111827" BorderBrush="#FF1F2937" BorderThickness="0,0,0,1" Padding="10,7">
+            <WrapPanel VerticalAlignment="Center">
+                <Button Style="{StaticResource TopBtn}" Background="#FF15803D" BorderBrush="#FF22C55E" FontWeight="SemiBold" Content="Copiar (Ctrl+C)" Click="Copy_Click" />
+                <Button Style="{StaticResource TopBtn}" Content="Guardar (Ctrl+S)" Click="Save_Click" />
+                <Button Style="{StaticResource TopBtn}" Content="Guardar como..." Click="SaveAs_Click" />
+
+                <Rectangle Width="1" Height="20" Fill="#FF334155" Margin="8,0" />
+
+                <Button x:Name="UndoBtn" Style="{StaticResource TopBtn}" Content="↶ Deshacer" Click="Undo_Click" ToolTip="Ctrl+Z" />
+                <Button x:Name="RedoBtn" Style="{StaticResource TopBtn}" Content="↷ Rehacer" Click="Redo_Click" ToolTip="Ctrl+Y" />
+
+                <Rectangle Width="1" Height="20" Fill="#FF334155" Margin="8,0" />
+
+                <CheckBox x:Name="BorderCheck" Content="Borde" Foreground="#FFE2E8F0" VerticalAlignment="Center" Margin="4,0" Checked="FinishOption_Changed" Unchecked="FinishOption_Changed" />
+                <CheckBox x:Name="ShadowCheck" Content="Sombra" Foreground="#FFE2E8F0" VerticalAlignment="Center" Margin="6,0" Checked="FinishOption_Changed" Unchecked="FinishOption_Changed" />
+
+                <Rectangle Width="1" Height="20" Fill="#FF334155" Margin="8,0" />
+
+                <Button Style="{StaticResource TopBtn}" Content="Ajustar ancho" Click="FitWidth_Click" ToolTip="Ideal para capturas largas con scroll" />
+                <Button Style="{StaticResource TopBtn}" Content="100%" Click="ZoomReset_Click" />
+                <Button Style="{StaticResource TopBtn}" Content="−" Width="28" Click="ZoomOut_Click" />
+                <TextBlock x:Name="ZoomLabel" Text="100%" Foreground="#FF94A3B8" VerticalAlignment="Center" Margin="6,0" FontFamily="Consolas" FontSize="12" />
+                <Button Style="{StaticResource TopBtn}" Content="+" Width="28" Click="ZoomIn_Click" />
+            </WrapPanel>
+        </Border>
+
+        <!-- Barra secundaria de propiedades contextuales -->
+        <Border DockPanel.Dock="Top" Background="#FF0B1120" BorderBrush="#FF1F2937" BorderThickness="0,0,0,1" Padding="10,5">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Color:" Foreground="#FF94A3B8" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" />
+                <Button Style="{StaticResource ColorDot}" Background="#FFEF4444" Tag="#FFEF4444" Click="ColorPreset_Click" ToolTip="Rojo" />
+                <Button Style="{StaticResource ColorDot}" Background="#FFF97316" Tag="#FFF97316" Click="ColorPreset_Click" ToolTip="Naranja" />
+                <Button Style="{StaticResource ColorDot}" Background="#FFFACC15" Tag="#FFFACC15" Click="ColorPreset_Click" ToolTip="Amarillo" />
+                <Button Style="{StaticResource ColorDot}" Background="#FF22C55E" Tag="#FF22C55E" Click="ColorPreset_Click" ToolTip="Verde" />
+                <Button Style="{StaticResource ColorDot}" Background="#FF38BDF8" Tag="#FF38BDF8" Click="ColorPreset_Click" ToolTip="Azul" />
+                <Button Style="{StaticResource ColorDot}" Background="#FFA855F7" Tag="#FFA855F7" Click="ColorPreset_Click" ToolTip="Violeta" />
+                <Button Style="{StaticResource ColorDot}" Background="#FFFFFFFF" Tag="#FFFFFFFF" Click="ColorPreset_Click" ToolTip="Blanco" />
+                <Button Style="{StaticResource ColorDot}" Background="#FF111827" Tag="#FF111827" Click="ColorPreset_Click" ToolTip="Negro" />
+
+                <Rectangle Width="1" Height="18" Fill="#FF334155" Margin="10,0" />
+
+                <TextBlock Text="Grosor:" Foreground="#FF94A3B8" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" />
+                <Slider x:Name="ThicknessSlider" Width="80" Minimum="1" Maximum="16" Value="3" TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="ThicknessSlider_ValueChanged" />
+                <TextBlock x:Name="ThicknessLabel" Text="3px" Foreground="#FFE2E8F0" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="11.5" Width="30" />
+
+                <Rectangle Width="1" Height="18" Fill="#FF334155" Margin="10,0" />
+
+                <TextBlock Text="Fuente:" Foreground="#FF94A3B8" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12" />
+                <Slider x:Name="FontSizeSlider" Width="75" Minimum="10" Maximum="44" Value="16" TickFrequency="2" IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="FontSizeSlider_ValueChanged" />
+                <TextBlock x:Name="FontSizeLabel" Text="16pt" Foreground="#FFE2E8F0" VerticalAlignment="Center" Margin="5,0,0,0" FontSize="11.5" Width="32" />
+
+                <Rectangle Width="1" Height="18" Fill="#FF334155" Margin="10,0" />
+
+                <CheckBox x:Name="FillCheck" Content="Relleno" Foreground="#FFE2E8F0" VerticalAlignment="Center" Margin="0,0,10,0" Checked="PropertyCheck_Changed" Unchecked="PropertyCheck_Changed" />
+
+                <Button Style="{StaticResource TopBtn}" Content="Reiniciar pasos (1)" Click="ResetSteps_Click" ToolTip="Reinicia el contador de pasos numerados a 1" />
+                <Button x:Name="EditTextBtn" Style="{StaticResource TopBtn}" Content="Editar texto" Click="EditSelectedText_Click" Visibility="Collapsed" />
+                <Button x:Name="DeleteBtn" Style="{StaticResource TopBtn}" Content="Eliminar (Supr)" Click="DeleteSelected_Click" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <!-- Barra de estado inferior -->
+        <Border DockPanel.Dock="Bottom" Background="#FF111827" BorderBrush="#FF1F2937" BorderThickness="0,1,0,0" Padding="10,4">
+            <DockPanel>
+                <TextBlock x:Name="StatusText" Text="Listo" Foreground="#FF86EFAC" FontSize="12" FontFamily="Segoe UI" />
+                <TextBlock x:Name="DimensionsText" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="#FF94A3B8" FontSize="12" FontFamily="Consolas" />
+            </DockPanel>
+        </Border>
+
+        <!-- Barra lateral izquierda de herramientas -->
+        <Border DockPanel.Dock="Left" Background="#FF111827" BorderBrush="#FF1F2937" BorderThickness="0,0,1,0" Padding="6,8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <RadioButton x:Name="ToolSelect" Style="{StaticResource ToolToggleBtn}" Content="↖" Tag="Select" IsChecked="True" Checked="Tool_Checked" ToolTip="Seleccionar / Mover (V)" />
+                    <RadioButton x:Name="ToolStep" Style="{StaticResource ToolToggleBtn}" Content="①" Tag="StepNumber" Checked="Tool_Checked" ToolTip="Paso numerado 1, 2, 3... (N)" />
+                    <RadioButton x:Name="ToolArrow" Style="{StaticResource ToolToggleBtn}" Content="➔" Tag="Arrow" Checked="Tool_Checked" ToolTip="Flecha (A)" />
+                    <RadioButton x:Name="ToolLine" Style="{StaticResource ToolToggleBtn}" Content="╱" Tag="Line" Checked="Tool_Checked" ToolTip="Línea (L)" />
+                    <RadioButton x:Name="ToolRect" Style="{StaticResource ToolToggleBtn}" Content="▭" Tag="Rectangle" Checked="Tool_Checked" ToolTip="Rectángulo (R)" />
+                    <RadioButton x:Name="ToolEllipse" Style="{StaticResource ToolToggleBtn}" Content="◯" Tag="Ellipse" Checked="Tool_Checked" ToolTip="Elipse (E)" />
+                    <RadioButton x:Name="ToolText" Style="{StaticResource ToolToggleBtn}" Content="T" Tag="Text" Checked="Tool_Checked" ToolTip="Texto (T)" />
+                    <RadioButton x:Name="ToolCallout" Style="{StaticResource ToolToggleBtn}" Content="💬" Tag="Callout" Checked="Tool_Checked" ToolTip="Globo / Callout explicativo (C)" />
+                    <RadioButton x:Name="ToolHighlight" Style="{StaticResource ToolToggleBtn}" Content="🖍" Tag="Highlighter" Checked="Tool_Checked" ToolTip="Resaltador fluorescente (H)" />
+                    <RadioButton x:Name="ToolSpotlight" Style="{StaticResource ToolToggleBtn}" Content="◎" Tag="Spotlight" Checked="Tool_Checked" ToolTip="Efecto Foco / Spotlight (S)" />
+                    <RadioButton x:Name="ToolBlur" Style="{StaticResource ToolToggleBtn}" Content="💧" Tag="Blur" Checked="Tool_Checked" ToolTip="Desenfoque / Privacidad (B)" />
+                    <RadioButton x:Name="ToolPixelate" Style="{StaticResource ToolToggleBtn}" Content="▦" Tag="Pixelate" Checked="Tool_Checked" ToolTip="Pixelado / Privacidad (P)" />
+                    <Separator Background="#FF334155" Margin="4,6" />
+                    <RadioButton x:Name="ToolCrop" Style="{StaticResource ToolToggleBtn}" Content="✂" Tag="Crop" Checked="Tool_Checked" ToolTip="Recortar imagen (X)" />
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Área principal del lienzo con scroll y zoom -->
+        <ScrollViewer x:Name="CanvasScroll"
+                      Background="#FF090E1A"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      PreviewMouseWheel="CanvasScroll_PreviewMouseWheel">
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="28">
+                <Grid x:Name="ZoomContainer">
+                    <Grid.LayoutTransform>
+                        <ScaleTransform x:Name="CanvasScale" ScaleX="1" ScaleY="1" />
+                    </Grid.LayoutTransform>
+
+                    <!-- Imagen compuesta (base + anotaciones renderizadas) -->
+                    <Image x:Name="ComposedImage" Stretch="None" RenderOptions.BitmapScalingMode="HighQuality" />
+
+                    <!-- Capa interactiva para selección, vista previa de dibujo y handles -->
+                    <Canvas x:Name="InteractionCanvas"
+                            Background="Transparent"
+                            MouseLeftButtonDown="Canvas_MouseLeftButtonDown"
+                            MouseMove="Canvas_MouseMove"
+                            MouseLeftButtonUp="Canvas_MouseLeftButtonUp" />
+                </Grid>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

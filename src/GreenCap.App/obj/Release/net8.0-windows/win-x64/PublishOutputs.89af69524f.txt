@@ -1,0 +1,3 @@
+d:\apps\greenCap\publish\win-x64\screenCap.pdb
+d:\apps\greenCap\publish\win-x64\GreenCap.Core.pdb
+d:\apps\greenCap\publish\win-x64\screenCap.exe

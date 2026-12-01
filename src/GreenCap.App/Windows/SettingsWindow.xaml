@@ -1,0 +1,149 @@
+<Window x:Class="GreenCap.App.Windows.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Configuración de screenCap"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="560"
+        Height="560"
+        MinWidth="520"
+        MinHeight="500"
+        Background="#FF0F172A"
+        Foreground="#FFE2E8F0"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#FFE2E8F0" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#FFE2E8F0" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,4" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#FF1E293B" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderBrush" Value="#FF334155" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="#FF1E293B" />
+            <Setter Property="Foreground" Value="#FF111827" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Restaurar valores" Padding="12,7" Margin="0,0,10,0" Background="#FF1E293B" Foreground="#FFE2E8F0" BorderBrush="#FF334155" Cursor="Hand" Click="ResetDefaults_Click" />
+            <Button Content="Cancelar" Padding="14,7" Margin="0,0,8,0" Background="#FF1E293B" Foreground="#FFE2E8F0" BorderBrush="#FF334155" Cursor="Hand" IsCancel="True" Click="Cancel_Click" />
+            <Button Content="Guardar cambios" Padding="16,7" Background="#FF15803D" Foreground="White" BorderBrush="#FF22C55E" FontWeight="SemiBold" Cursor="Hand" IsDefault="True" Click="Save_Click" />
+        </StackPanel>
+
+        <TabControl Background="#FF111827" BorderBrush="#FF334155">
+            <!-- General y Guardado -->
+            <TabItem Header="General y Guardado">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="Inicio y Comportamiento" FontWeight="Bold" FontSize="14" Foreground="#FF22C55E" Margin="0,0,0,6" />
+                        <CheckBox x:Name="StartWithWindowsCheck" Content="Iniciar silenciosamente con Windows (en la bandeja del sistema)" />
+                        <CheckBox x:Name="ShowNotificationsCheck" Content="Mostrar notificaciones al copiar o guardar capturas" />
+
+                        <TextBlock Text="Acción automática después de capturar:" Margin="0,10,0,4" Foreground="#FF94A3B8" />
+                        <ComboBox x:Name="PostActionCombo">
+                            <ComboBoxItem Content="Mostrar menú rápido (estilo Greenshot)" Tag="QuickMenu" />
+                            <ComboBoxItem Content="Abrir directamente en el Editor" Tag="OpenEditor" />
+                            <ComboBoxItem Content="Copiar al portapapeles" Tag="CopyToClipboard" />
+                            <ComboBoxItem Content="Guardar automáticamente" Tag="SaveQuick" />
+                            <ComboBoxItem Content="Copiar al portapapeles y guardar" Tag="CopyAndSave" />
+                        </ComboBox>
+
+                        <Separator Background="#FF334155" Margin="0,14" />
+
+                        <TextBlock Text="Guardado de Archivos" FontWeight="Bold" FontSize="14" Foreground="#FF22C55E" Margin="0,0,0,6" />
+                        <TextBlock Text="Carpeta de guardado:" Foreground="#FF94A3B8" Margin="0,0,0,4" />
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Content="Examinar..." Padding="10,4" Margin="8,0,0,0" Background="#FF1E293B" Foreground="White" BorderBrush="#FF334155" Cursor="Hand" Click="BrowseFolder_Click" />
+                            <TextBox x:Name="SaveDirBox" />
+                        </DockPanel>
+
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Prefijo de nombre:" Foreground="#FF94A3B8" Margin="0,0,0,4" />
+                                <TextBox x:Name="PrefixBox" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Formato de imagen:" Foreground="#FF94A3B8" Margin="0,0,0,4" />
+                                <ComboBox x:Name="FormatCombo">
+                                    <ComboBoxItem Content="PNG (Sin pérdida)" Tag="Png" />
+                                    <ComboBoxItem Content="JPG (Comprimido)" Tag="Jpg" />
+                                    <ComboBoxItem Content="BMP" Tag="Bmp" />
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Margin="0,10,0,0">
+                            <TextBlock x:Name="JpegQualityLabel" Text="Calidad JPEG: 92%" Foreground="#FF94A3B8" />
+                            <Slider x:Name="JpegQualitySlider" Minimum="50" Maximum="100" Value="92" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="JpegQualitySlider_ValueChanged" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Captura con Scroll -->
+            <TabItem Header="Captura con Scroll">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
+                    <StackPanel>
+                        <TextBlock Text="Parámetros del Motor de Scrolling Capture" FontWeight="Bold" FontSize="14" Foreground="#FF38BDF8" Margin="0,0,0,8" />
+
+                        <TextBlock Text="Pausa entre desplazamientos (ms) — para smooth scrolling / lazy load:" Foreground="#FF94A3B8" Margin="0,4,0,4" />
+                        <TextBox x:Name="ScrollDelayBox" Width="120" HorizontalAlignment="Left" />
+
+                        <TextBlock Text="Pasos de rueda de ratón por desplazamiento (1 - 20):" Foreground="#FF94A3B8" Margin="0,10,0,4" />
+                        <TextBox x:Name="ScrollNotchesBox" Width="120" HorizontalAlignment="Left" />
+
+                        <TextBlock Text="Límite máximo de frames (protección contra scroll infinito):" Foreground="#FF94A3B8" Margin="0,10,0,4" />
+                        <TextBox x:Name="MaxFramesBox" Width="120" HorizontalAlignment="Left" />
+
+                        <TextBlock Text="Altura máxima final (píxeles):" Foreground="#FF94A3B8" Margin="0,10,0,4" />
+                        <TextBox x:Name="MaxHeightBox" Width="120" HorizontalAlignment="Left" />
+
+                        <TextBlock Text="Margen derecho excluido de scrollbar (píxeles):" Foreground="#FF94A3B8" Margin="0,10,0,4" />
+                        <TextBox x:Name="ScrollbarExcludeBox" Width="120" HorizontalAlignment="Left" />
+
+                        <CheckBox x:Name="DetectStickyCheck" Content="Detectar y eliminar automáticamente cabeceras/pies fijos (Sticky Headers/Footers)" Margin="0,12,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Atajos Globales -->
+            <TabItem Header="Atajos Globales">
+                <StackPanel Margin="12">
+                    <TextBlock Text="Atajos Globales de Teclado" FontWeight="Bold" FontSize="14" Foreground="#FF22C55E" Margin="0,0,0,8" />
+                    <TextBlock Text="Haz clic en un campo y presiona la combinación de teclas deseada (ej. Ctrl + Impr Pant)." Foreground="#FF94A3B8" TextWrapping="Wrap" Margin="0,0,0,12" />
+
+                    <TextBlock Text="Capturar área seleccionada:" Foreground="#FF94A3B8" Margin="0,4,0,4" />
+                    <TextBox x:Name="RegionHotkeyBox" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Tag="Region" Margin="0,0,0,10" />
+
+                    <TextBlock Text="Captura con Scroll:" Foreground="#FF94A3B8" Margin="0,4,0,4" />
+                    <TextBox x:Name="ScrollHotkeyBox" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Tag="Scroll" Margin="0,0,0,10" />
+
+                    <TextBlock Text="Capturar ventana:" Foreground="#FF94A3B8" Margin="0,4,0,4" />
+                    <TextBox x:Name="WindowHotkeyBox" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" Tag="Window" Margin="0,0,0,10" />
+
+                    <TextBlock Text="Nota: Usar Ctrl + Impr Pant evita conflictos con la herramienta Recortes de Windows 11." Foreground="#FF64748B" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0" />
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "d+kUmg6BIfw=",
+  "success": true,
+  "projectFilePath": "d:\\apps\\greenCap\\src\\GreenCap.Core\\GreenCap.Core.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Eaguilar\\.nuget\\packages\\microsoft.net.illink.tasks\\8.0.16\\microsoft.net.illink.tasks.8.0.16.nupkg.sha512"
+  ],
+  "logs": []
+}
