@@ -110,13 +110,12 @@ public partial class App : System.Windows.Application
             using var frozen = ScreenCaptureService.CaptureVirtualScreen();
             var windows = ScreenCaptureService.EnumerateVisibleWindows();
 
-            var overlay = new SelectionOverlayWindow(frozen, virtualBounds, mode, windows);
-            overlay.ShowDialog();
+            var selection = await SelectionOverlayWindow.SelectRegionAsync(frozen, virtualBounds, mode, windows);
 
-            if (!overlay.SelectionConfirmed || overlay.SelectedPhysicalRect.IsEmpty)
+            if (!selection.Confirmed || selection.PhysicalRect.IsEmpty)
                 return;
 
-            var sel = overlay.SelectedPhysicalRect;
+            var sel = selection.PhysicalRect;
             // Recortar directamente del bitmap congelado (captura instantánea incluso de menús efímeros)
             var relativeRect = new Rectangle(
                 sel.Left - virtualBounds.Left,
@@ -152,13 +151,12 @@ public partial class App : System.Windows.Application
             using var frozen = ScreenCaptureService.CaptureVirtualScreen();
             var windows = ScreenCaptureService.EnumerateVisibleWindows();
 
-            var overlay = new SelectionOverlayWindow(frozen, virtualBounds, OverlaySelectionMode.ScrollRegion, windows);
-            overlay.ShowDialog();
+            var selection = await SelectionOverlayWindow.SelectRegionAsync(frozen, virtualBounds, OverlaySelectionMode.ScrollRegion, windows);
 
-            if (!overlay.SelectionConfirmed || overlay.SelectedPhysicalRect.IsEmpty)
+            if (!selection.Confirmed || selection.PhysicalRect.IsEmpty)
                 return;
 
-            using var result = await ScrollingCaptureService.CaptureAsync(overlay.SelectedPhysicalRect, _settings);
+            using var result = await ScrollingCaptureService.CaptureAsync(selection.PhysicalRect, _settings);
             if (result == null) return;
 
             string subtitle = $"Scroll ({result.FrameCount} frames)";

@@ -11,6 +11,7 @@ using GreenCap.Core.Models;
 namespace GreenCap.App.Services;
 
 public sealed record DetectedWindowInfo(IntPtr Handle, string Title, Rectangle Bounds);
+public sealed record MonitorDisplayInfo(Rectangle PhysicalBounds, uint DpiX, uint DpiY);
 
 /// <summary>
 /// Captura de pantalla multi-monitor en coordenadas físicas reales, detección de ventanas DWM,
@@ -25,6 +26,42 @@ public static class ScreenCaptureService
         int w = NativeMethods.GetSystemMetrics(NativeMethods.SM_CXVIRTUALSCREEN);
         int h = NativeMethods.GetSystemMetrics(NativeMethods.SM_CYVIRTUALSCREEN);
         return new Rectangle(x, y, Math.Max(1, w), Math.Max(1, h));
+    }
+
+    public static List<MonitorDisplayInfo> GetMonitors()
+    {
+        var monitors = new List<MonitorDisplayInfo>();
+        NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr _, ref NativeMethods.RECT rect, IntPtr _) =>
+        {
+            var bounds = rect.ToRectangle();
+            if (bounds.Width > 0 && bounds.Height > 0)
+            {
+                uint dpiX = 96;
+                uint dpiY = 96;
+                try
+                {
+                    if (NativeMethods.GetDpiForMonitor(hMon, 0, out uint dx, out uint dy) == 0 && dx > 0 && dy > 0)
+                    {
+                        dpiX = dx;
+                        dpiY = dy;
+                    }
+                }
+                catch
+                {
+                    // Fallback a 96 DPI si shcore no está disponible
+                }
+
+                monitors.Add(new MonitorDisplayInfo(bounds, dpiX, dpiY));
+            }
+            return true;
+        }, IntPtr.Zero);
+
+        if (monitors.Count == 0)
+        {
+            monitors.Add(new MonitorDisplayInfo(GetVirtualScreenBounds(), 96, 96));
+        }
+
+        return monitors;
     }
 
     public static Bitmap CaptureVirtualScreen()
