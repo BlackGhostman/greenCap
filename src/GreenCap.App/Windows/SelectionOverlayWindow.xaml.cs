@@ -18,7 +18,8 @@ public enum OverlaySelectionMode
 {
     Region,
     ScrollRegion,
-    Window
+    Window,
+    ReadAloud
 }
 
 public sealed record OverlaySelectionResult(bool Confirmed, DrawingRect PhysicalRect);
@@ -106,7 +107,7 @@ internal sealed class SelectionOverlaySession
         DrawingRect highlightRect = DrawingRect.Empty;
         string label = string.Empty;
 
-        if (HoveredWindow != null && Mode != OverlaySelectionMode.ScrollRegion)
+        if (HoveredWindow != null && Mode != OverlaySelectionMode.ScrollRegion && Mode != OverlaySelectionMode.ReadAloud)
         {
             highlightRect = HoveredWindow.Bounds;
             label = Mode == OverlaySelectionMode.Window
@@ -246,6 +247,7 @@ public partial class SelectionOverlayWindow : Window
         {
             OverlaySelectionMode.ScrollRegion => "Captura con Scroll — Arrastra para seleccionar el área desplazable (Esc para cancelar)",
             OverlaySelectionMode.Window => "Capturar Ventana — Haz clic sobre una ventana para capturarla (Esc para cancelar)",
+            OverlaySelectionMode.ReadAloud => "Leer texto en voz alta — Arrastra sobre el texto que deseas escuchar (Esc para cancelar)",
             _ => "Capturar Área — Arrastra para seleccionar o haz clic en una ventana (Esc para cancelar)"
         };
 
@@ -254,6 +256,12 @@ public partial class SelectionOverlayWindow : Window
             BannerBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
             SelectionRect.Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
             SizeBadge.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
+        }
+        else if (session.Mode == OverlaySelectionMode.ReadAloud)
+        {
+            BannerBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(168, 85, 247));
+            SelectionRect.Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(168, 85, 247));
+            SizeBadge.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(168, 85, 247));
         }
 
         SourceInitialized += OnSourceInitialized;

@@ -62,21 +62,30 @@ public partial class App : System.Windows.Application
         _trayService.CaptureScrollRequested += async (_, _) => await StartScrollCaptureAsync();
         _trayService.CaptureWindowRequested += async (_, _) => await StartRegionCaptureAsync(OverlaySelectionMode.Window);
         _trayService.CaptureFullScreenRequested += (_, _) => CaptureFullScreen();
+        _trayService.ReadAloudRequested += async (_, _) => await StartReadAloudCaptureAsync();
         _trayService.OpenFolderRequested += (_, _) => OpenCapturesFolder();
         _trayService.OpenSettingsRequested += (_, _) => OpenSettings();
         _trayService.ExitRequested += (_, _) => Shutdown();
 
+        if (_settings.ReadAloudHotkeyKey == 0)
+        {
+            _settings.ReadAloudHotkeyModifiers = 0x0002 | 0x0004; // Ctrl + Shift
+            _settings.ReadAloudHotkeyKey = 0x52;                  // R
+            _trayService.UpdateShortcutLabels(_settings);
+        }
+
         _hotkeyService = new GlobalHotkeyService();
         _hotkeyService.HotkeyPressed += OnHotkeyPressed;
-        var (rOk, sOk, wOk) = _hotkeyService.RegisterAll(_settings);
+        var (rOk, sOk, wOk, raOk) = _hotkeyService.RegisterAll(_settings);
 
         bool silentBoot = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         if (!silentBoot && _settings.ShowNotifications)
         {
             var regionKey = GlobalHotkeyService.FormatHotkey(_settings.RegionHotkeyModifiers, _settings.RegionHotkeyKey);
             var scrollKey = GlobalHotkeyService.FormatHotkey(_settings.ScrollHotkeyModifiers, _settings.ScrollHotkeyKey);
-            string msg = $"Listo en la bandeja del sistema.\nÁrea: {regionKey} · Scroll: {scrollKey}";
-            if (!rOk || !sOk || !wOk)
+            var readKey = GlobalHotkeyService.FormatHotkey(_settings.ReadAloudHotkeyModifiers, _settings.ReadAloudHotkeyKey);
+            string msg = $"Listo en la bandeja del sistema.\nÁrea: {regionKey} · Scroll: {scrollKey}\nLeer voz alta: {readKey}";
+            if (!rOk || !sOk || !wOk || !raOk)
                 msg += "\n(Algunos atajos ya estaban en uso por otra app; ajústalos en Configuración).";
 
             _trayService.ShowBalloon("screenCap activo", msg, ToolTipIcon.Info, 3000);
@@ -95,6 +104,9 @@ public partial class App : System.Windows.Application
                 break;
             case HotkeyAction.CaptureWindow:
                 await StartRegionCaptureAsync(OverlaySelectionMode.Window);
+                break;
+            case HotkeyAction.ReadAloud:
+                await StartReadAloudCaptureAsync();
                 break;
         }
     }
@@ -185,6 +197,54 @@ public partial class App : System.Windows.Application
             Thread.Sleep(120);
             using var full = ScreenCaptureService.CaptureVirtualScreen();
             HandlePostCapture(full, subtitle: "Pantalla completa");
+        }
+        finally
+        {
+            _isCapturing = false;
+        }
+    }
+
+    private async Task StartReadAloudCaptureAsync()
+    {
+        if (_isCapturing) return;
+        _isCapturing = true;
+        try
+        {
+            await Task.Delay(80);
+            var virtualBounds = ScreenCaptureService.GetVirtualScreenBounds();
+            using var frozen = ScreenCaptureService.CaptureVirtualScreen();
+            var windows = ScreenCaptureService.EnumerateVisibleWindows();
+
+            var selection = await SelectionOverlayWindow.SelectRegionAsync(frozen, virtualBounds, OverlaySelectionMode.ReadAloud, windows);
+
+            if (!selection.Confirmed || selection.PhysicalRect.IsEmpty)
+                return;
+
+            var sel = selection.PhysicalRect;
+            var relativeRect = new Rectangle(
+                sel.Left - virtualBounds.Left,
+                sel.Top - virtualBounds.Top,
+                sel.Width,
+                sel.Height);
+
+            var clipped = Rectangle.Intersect(new Rectangle(0, 0, frozen.Width, frozen.Height), relativeRect);
+            if (clipped.Width < 4 || clipped.Height < 4) return;
+
+            using var cropped = new Bitmap(clipped.Width, clipped.Height);
+            using (var g = Graphics.FromImage(cropped))
+            {
+                g.DrawImage(frozen, new Rectangle(0, 0, clipped.Width, clipped.Height), clipped, GraphicsUnit.Pixel);
+            }
+
+            string text = await OcrSpeechService.RecognizeTextAsync(cropped);
+
+            var reader = new ReadAloudWindow(text);
+            reader.Show();
+            reader.Activate();
+        }
+        catch (Exception ex)
+        {
+            _trayService.ShowBalloon("Error en lectura en voz alta", ex.Message, ToolTipIcon.Error, 3500);
         }
         finally
         {

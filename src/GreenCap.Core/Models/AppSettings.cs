@@ -57,6 +57,9 @@ public sealed class AppSettings
     public uint WindowHotkeyModifiers { get; set; } = 0x0002 | 0x0001; // Ctrl + Alt
     public uint WindowHotkeyKey { get; set; } = 0x2C;                  // Impr Pant
 
+    public uint ReadAloudHotkeyModifiers { get; set; } = 0x0002 | 0x0004; // Ctrl + Shift
+    public uint ReadAloudHotkeyKey { get; set; } = 0x52;                  // R
+
     [JsonIgnore]
     public string Extension => ImageFormat switch
     {

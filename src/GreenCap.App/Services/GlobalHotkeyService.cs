@@ -8,7 +8,8 @@ public enum HotkeyAction
 {
     CaptureRegion = 1001,
     CaptureScroll = 1002,
-    CaptureWindow = 1003
+    CaptureWindow = 1003,
+    ReadAloud = 1004
 }
 
 /// <summary>
@@ -36,15 +37,16 @@ public sealed class GlobalHotkeyService : IDisposable
         _hwndSource.AddHook(WndProc);
     }
 
-    public (bool RegionOk, bool ScrollOk, bool WindowOk) RegisterAll(AppSettings settings)
+    public (bool RegionOk, bool ScrollOk, bool WindowOk, bool ReadAloudOk) RegisterAll(AppSettings settings)
     {
         UnregisterAll();
 
         bool rOk = Register(HotkeyAction.CaptureRegion, settings.RegionHotkeyModifiers, settings.RegionHotkeyKey);
         bool sOk = Register(HotkeyAction.CaptureScroll, settings.ScrollHotkeyModifiers, settings.ScrollHotkeyKey);
         bool wOk = Register(HotkeyAction.CaptureWindow, settings.WindowHotkeyModifiers, settings.WindowHotkeyKey);
+        bool raOk = Register(HotkeyAction.ReadAloud, settings.ReadAloudHotkeyModifiers, settings.ReadAloudHotkeyKey);
 
-        return (rOk, sOk, wOk);
+        return (rOk, sOk, wOk, raOk);
     }
 
     private bool Register(HotkeyAction action, uint modifiers, uint vk)
