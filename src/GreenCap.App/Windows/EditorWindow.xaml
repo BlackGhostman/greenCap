@@ -42,26 +42,33 @@
 
         <Style x:Key="ToolToggleBtn" TargetType="RadioButton">
             <Setter Property="GroupName" Value="EditorTools" />
-            <Setter Property="Width" Value="42" />
-            <Setter Property="Height" Value="38" />
-            <Setter Property="Margin" Value="0,2" />
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="62" />
+            <Setter Property="Height" Value="54" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="Background" Value="#FF162032" />
             <Setter Property="Foreground" Value="#FFCBD5E1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#FF243247" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FontFamily" Value="Segoe UI" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="2,5">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#FF1E293B" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FF475569" />
+                                <Setter Property="Foreground" Value="White" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Bd" Property="Background" Value="#FF14532D" />
@@ -72,6 +79,21 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="ToolIconPath" TargetType="Path">
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+        </Style>
+
+        <Style x:Key="ToolLabel" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontFamily" Value="Segoe UI" />
         </Style>
 
         <Style x:Key="ColorDot" TargetType="Button">
@@ -161,23 +183,193 @@
         </Border>
 
         <!-- Barra lateral izquierda de herramientas -->
-        <Border DockPanel.Dock="Left" Background="#FF111827" BorderBrush="#FF1F2937" BorderThickness="0,0,1,0" Padding="6,8">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <RadioButton x:Name="ToolSelect" Style="{StaticResource ToolToggleBtn}" Content="↖" Tag="Select" IsChecked="True" Checked="Tool_Checked" ToolTip="Seleccionar / Mover (V)" />
-                    <RadioButton x:Name="ToolStep" Style="{StaticResource ToolToggleBtn}" Content="①" Tag="StepNumber" Checked="Tool_Checked" ToolTip="Paso numerado 1, 2, 3... (N)" />
-                    <RadioButton x:Name="ToolArrow" Style="{StaticResource ToolToggleBtn}" Content="➔" Tag="Arrow" Checked="Tool_Checked" ToolTip="Flecha (A)" />
-                    <RadioButton x:Name="ToolLine" Style="{StaticResource ToolToggleBtn}" Content="╱" Tag="Line" Checked="Tool_Checked" ToolTip="Línea (L)" />
-                    <RadioButton x:Name="ToolRect" Style="{StaticResource ToolToggleBtn}" Content="▭" Tag="Rectangle" Checked="Tool_Checked" ToolTip="Rectángulo (R)" />
-                    <RadioButton x:Name="ToolEllipse" Style="{StaticResource ToolToggleBtn}" Content="◯" Tag="Ellipse" Checked="Tool_Checked" ToolTip="Elipse (E)" />
-                    <RadioButton x:Name="ToolText" Style="{StaticResource ToolToggleBtn}" Content="T" Tag="Text" Checked="Tool_Checked" ToolTip="Texto (T)" />
-                    <RadioButton x:Name="ToolCallout" Style="{StaticResource ToolToggleBtn}" Content="💬" Tag="Callout" Checked="Tool_Checked" ToolTip="Globo / Callout explicativo (C)" />
-                    <RadioButton x:Name="ToolHighlight" Style="{StaticResource ToolToggleBtn}" Content="🖍" Tag="Highlighter" Checked="Tool_Checked" ToolTip="Resaltador fluorescente (H)" />
-                    <RadioButton x:Name="ToolSpotlight" Style="{StaticResource ToolToggleBtn}" Content="◎" Tag="Spotlight" Checked="Tool_Checked" ToolTip="Efecto Foco / Spotlight (S)" />
-                    <RadioButton x:Name="ToolBlur" Style="{StaticResource ToolToggleBtn}" Content="💧" Tag="Blur" Checked="Tool_Checked" ToolTip="Desenfoque / Privacidad (B)" />
-                    <RadioButton x:Name="ToolPixelate" Style="{StaticResource ToolToggleBtn}" Content="▦" Tag="Pixelate" Checked="Tool_Checked" ToolTip="Pixelado / Privacidad (P)" />
-                    <Separator Background="#FF334155" Margin="4,6" />
-                    <RadioButton x:Name="ToolCrop" Style="{StaticResource ToolToggleBtn}" Content="✂" Tag="Crop" Checked="Tool_Checked" ToolTip="Recortar imagen (X)" />
+        <Border DockPanel.Dock="Left" Background="#FF111827" BorderBrush="#FF1F2937" BorderThickness="0,0,1,0" Padding="8,10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Width="136">
+                    <TextBlock Text="HERRAMIENTAS" Foreground="#FF64748B" FontSize="10" FontWeight="SemiBold" Margin="4,0,0,6" />
+                    <UniformGrid Columns="2">
+                        <!-- Seleccionar / Mover -->
+                        <RadioButton x:Name="ToolSelect" Style="{StaticResource ToolToggleBtn}" Tag="Select" IsChecked="True" Checked="Tool_Checked" ToolTip="Seleccionar / Mover (V)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M5,3 L19,12.5 L12.5,14 L9.5,20.5 Z" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Mover" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Paso numerado -->
+                        <RadioButton x:Name="ToolStep" Style="{StaticResource ToolToggleBtn}" Tag="StepNumber" Checked="Tool_Checked" ToolTip="Paso numerado 1, 2, 3... (N)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Ellipse Width="20" Height="20" Canvas.Left="2" Canvas.Top="2"
+                                                 Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                 StrokeThickness="2" />
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M10.5,9 L12.5,7.5 V16.5 M10,16.5 H15" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Pasos" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Flecha -->
+                        <RadioButton x:Name="ToolArrow" Style="{StaticResource ToolToggleBtn}" Tag="Arrow" Checked="Tool_Checked" ToolTip="Flecha (A)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M5,19 L19,5 M11,5 H19 V13" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Flecha" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Línea -->
+                        <RadioButton x:Name="ToolLine" Style="{StaticResource ToolToggleBtn}" Tag="Line" Checked="Tool_Checked" ToolTip="Línea recta (L)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M5,19 L19,5" />
+                                        <Ellipse Width="4.5" Height="4.5" Canvas.Left="3" Canvas.Top="16.8"
+                                                 Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Ellipse Width="4.5" Height="4.5" Canvas.Left="16.8" Canvas.Top="3"
+                                                 Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Línea" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Rectángulo -->
+                        <RadioButton x:Name="ToolRect" Style="{StaticResource ToolToggleBtn}" Tag="Rectangle" Checked="Tool_Checked" ToolTip="Rectángulo (R)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Rectangle Width="18" Height="13" Canvas.Left="3" Canvas.Top="5.5" RadiusX="2" RadiusY="2"
+                                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                   StrokeThickness="2" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Cuadro" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Elipse -->
+                        <RadioButton x:Name="ToolEllipse" Style="{StaticResource ToolToggleBtn}" Tag="Ellipse" Checked="Tool_Checked" ToolTip="Elipse / Círculo (E)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Ellipse Width="18" Height="14" Canvas.Left="3" Canvas.Top="5"
+                                                 Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                 StrokeThickness="2" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Elipse" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Texto -->
+                        <RadioButton x:Name="ToolText" Style="{StaticResource ToolToggleBtn}" Tag="Text" Checked="Tool_Checked" ToolTip="Texto (T)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M5,7 V5 H19 V7 M12,5 V19 M9,19 H15" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Texto" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Globo / Callout -->
+                        <RadioButton x:Name="ToolCallout" Style="{StaticResource ToolToggleBtn}" Tag="Callout" Checked="Tool_Checked" ToolTip="Globo / Callout explicativo (C)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M4,5 H20 V15 H11 L6,20 V15 H4 Z M8,9 H16 M8,12 H13" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Globo" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Resaltador -->
+                        <RadioButton x:Name="ToolHighlight" Style="{StaticResource ToolToggleBtn}" Tag="Highlighter" Checked="Tool_Checked" ToolTip="Resaltador fluorescente (H)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M14.5,4 L20,9.5 L11,18.5 L5.5,18.5 L5.5,13 Z M4,21 H20" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Resaltar" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Foco / Spotlight -->
+                        <RadioButton x:Name="ToolSpotlight" Style="{StaticResource ToolToggleBtn}" Tag="Spotlight" Checked="Tool_Checked" ToolTip="Efecto Foco / Spotlight (S)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M4,8 V4 H8 M16,4 H20 V8 M20,16 V20 H16 M8,20 H4 V16" />
+                                        <Ellipse Width="8" Height="8" Canvas.Left="8" Canvas.Top="8"
+                                                 Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                 StrokeThickness="2" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Foco" />
+                            </StackPanel>
+                        </RadioButton>
+                    </UniformGrid>
+
+                    <TextBlock Text="PRIVACIDAD" Foreground="#FF64748B" FontSize="10" FontWeight="SemiBold" Margin="4,10,0,6" />
+                    <UniformGrid Columns="2">
+                        <!-- Desenfoque -->
+                        <RadioButton x:Name="ToolBlur" Style="{StaticResource ToolToggleBtn}" Tag="Blur" Checked="Tool_Checked" ToolTip="Desenfoque / Privacidad (B)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Style="{StaticResource ToolIconPath}" Data="M12,3 C12,3 6,10.5 6,14.5 A6,6 0 0 0 18,14.5 C18,10.5 12,3 12,3 Z" />
+                                        <Path Style="{StaticResource ToolIconPath}" StrokeThickness="1.6" Data="M9.5,15 A2.5,2.5 0 0 0 12,17.5" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Difuminar" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <!-- Pixelado -->
+                        <RadioButton x:Name="ToolPixelate" Style="{StaticResource ToolToggleBtn}" Tag="Pixelate" Checked="Tool_Checked" ToolTip="Pixelado / Privacidad (P)">
+                            <StackPanel>
+                                <Viewbox Width="22" Height="22">
+                                    <Canvas Width="24" Height="24">
+                                        <Rectangle Width="5" Height="5" Canvas.Left="3" Canvas.Top="3" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Rectangle Width="5" Height="5" Canvas.Left="15" Canvas.Top="3" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Rectangle Width="5" Height="5" Canvas.Left="9" Canvas.Top="9" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Rectangle Width="5" Height="5" Canvas.Left="3" Canvas.Top="15" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Rectangle Width="5" Height="5" Canvas.Left="15" Canvas.Top="15" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                        <Rectangle Width="18" Height="18" Canvas.Left="3" Canvas.Top="3"
+                                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                                   StrokeThickness="1.5" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Style="{StaticResource ToolLabel}" Text="Pixelar" />
+                            </StackPanel>
+                        </RadioButton>
+                    </UniformGrid>
+
+                    <TextBlock Text="IMAGEN" Foreground="#FF64748B" FontSize="10" FontWeight="SemiBold" Margin="4,10,0,6" />
+                    <!-- Recortar -->
+                    <RadioButton x:Name="ToolCrop" Style="{StaticResource ToolToggleBtn}" Width="130" Height="44" Tag="Crop" Checked="Tool_Checked" ToolTip="Recortar imagen (X)">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Viewbox Width="20" Height="20" Margin="0,0,8,0">
+                                <Canvas Width="24" Height="24">
+                                    <Path Style="{StaticResource ToolIconPath}" Data="M6,3 V18 H21 M3,6 H18 V21" />
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="Recortar" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
                 </StackPanel>
             </ScrollViewer>
         </Border>
