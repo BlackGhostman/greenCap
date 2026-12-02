@@ -8,7 +8,7 @@
         MinWidth="820"
         MinHeight="520"
         Background="#FF0F172A"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="Manual"
         KeyDown="Window_KeyDown">
     <Window.Resources>
         <Style x:Key="TopBtn" TargetType="Button">

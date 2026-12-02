@@ -2,9 +2,11 @@ using System.Drawing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using GreenCap.App.Editor;
+using GreenCap.App.Native;
 using GreenCap.App.Services;
 using GreenCap.Core.History;
 using GreenCap.Core.Models;
@@ -67,8 +69,11 @@ public partial class EditorWindow : Window
         _history.StateChanged += (_, _) => UpdateUndoRedoButtons();
         UpdateUndoRedoButtons();
 
+        SourceInitialized += (_, _) => PositionOnCursorMonitor();
+
         Loaded += (_, _) =>
         {
+            PositionOnCursorMonitor();
             RenderCanvas();
             // Si la captura es más ancha que la ventana (ej. 4K o scroll), ajustar automáticamente al ancho
             if (_baseBitmap.Width > CanvasScroll.ViewportWidth - 60 || _baseBitmap.Height > CanvasScroll.ViewportHeight - 60)
@@ -82,6 +87,39 @@ public partial class EditorWindow : Window
         };
 
         Closed += (_, _) => _baseBitmap.Dispose();
+    }
+
+    private void PositionOnCursorMonitor()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        NativeMethods.GetCursorPos(out var cursor);
+        var workArea = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point(cursor.X, cursor.Y)).WorkingArea;
+
+        var source = PresentationSource.FromVisual(this);
+        double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+        double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
+
+        int desiredW = (int)Math.Round(Width * dpiX);
+        int desiredH = (int)Math.Round(Height * dpiY);
+
+        int maxW = Math.Max(400, workArea.Width - 32);
+        int maxH = Math.Max(300, workArea.Height - 32);
+        int finalW = Math.Min(desiredW, maxW);
+        int finalH = Math.Min(desiredH, maxH);
+
+        int left = workArea.Left + Math.Max(0, (workArea.Width - finalW) / 2);
+        int top = workArea.Top + Math.Max(0, (workArea.Height - finalH) / 2);
+
+        NativeMethods.SetWindowPos(
+            hwnd,
+            IntPtr.Zero,
+            left,
+            top,
+            finalW,
+            finalH,
+            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_SHOWWINDOW);
     }
 
     private int CurrentPadding => ShadowCheck.IsChecked == true ? 24 : (BorderCheck.IsChecked == true ? 2 : 0);
