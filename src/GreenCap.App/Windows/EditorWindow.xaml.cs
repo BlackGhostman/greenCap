@@ -4,7 +4,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using GreenCap.App.Editor;
 using GreenCap.App.Native;
 using GreenCap.App.Services;
@@ -26,8 +28,11 @@ public partial class EditorWindow : Window
     private readonly UndoRedoManager _history = new(120);
 
     private Bitmap _baseBitmap;
+    private BitmapSource? _cachedBaseSource;
     private List<AnnotationItem> _annotations = new();
     private AnnotationItem? _selected;
+    private bool _isClosed;
+    private bool _renderScheduled;
 
     private EditorTool _activeTool = EditorTool.Select;
     private WpfColor _activeColor = WpfColor.FromRgb(239, 68, 68);
@@ -86,7 +91,18 @@ public partial class EditorWindow : Window
             }
         };
 
-        Closed += (_, _) => _baseBitmap.Dispose();
+        Closed += (_, _) =>
+        {
+            _isClosed = true;
+            if (Mouse.Captured == InteractionCanvas)
+                Mouse.Capture(null);
+
+            ComposedImage.Source = null;
+            InteractionCanvas.Children.Clear();
+            _history.Clear();
+            _cachedBaseSource = null;
+            _baseBitmap.Dispose();
+        };
     }
 
     private void PositionOnCursorMonitor()
@@ -136,14 +152,33 @@ public partial class EditorWindow : Window
         return new WpfPoint(imgPoint.X + pad, imgPoint.Y + pad);
     }
 
+    private void ScheduleRender()
+    {
+        if (_isClosed || _renderScheduled) return;
+        _renderScheduled = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        {
+            _renderScheduled = false;
+            if (!_isClosed)
+            {
+                RenderCanvas();
+            }
+        });
+    }
+
     private void RenderCanvas()
     {
+        if (_isClosed) return;
+
+        _cachedBaseSource ??= ScreenCaptureService.ToBitmapSource(_baseBitmap);
+
         var itemsToRender = _draftItem != null
             ? _annotations.Concat(new[] { _draftItem }).ToList()
             : _annotations;
 
         var flattened = AnnotationRenderer.RenderFlattened(
             _baseBitmap,
+            _cachedBaseSource,
             itemsToRender,
             BorderCheck.IsChecked == true,
             ShadowCheck.IsChecked == true);
@@ -338,7 +373,7 @@ public partial class EditorWindow : Window
         if (_activeHandleIndex >= 0 && _selected != null)
         {
             ResizeSelectedWithHandle(_selected, _activeHandleIndex, imgPt);
-            RenderCanvas();
+            ScheduleRender();
             return;
         }
 
@@ -348,7 +383,7 @@ public partial class EditorWindow : Window
             double dy = imgPt.Y - _dragStartImg.Y;
             _selected.CopyFrom(_beforeEditSnapshot);
             _selected.Offset(dx, dy);
-            RenderCanvas();
+            ScheduleRender();
             return;
         }
 
@@ -367,32 +402,59 @@ public partial class EditorWindow : Window
         {
             _draftItem.X2 = imgPt.X;
             _draftItem.Y2 = imgPt.Y;
-            RenderCanvas();
+            ScheduleRender();
         }
+    }
+
+    private void Canvas_LostMouseCapture(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_isClosed) return;
+
+        bool hadActiveInteraction = _isDrawing || _isDraggingSelection || _activeHandleIndex >= 0;
+        if (!hadActiveInteraction) return;
+
+        if ((_isDraggingSelection || _activeHandleIndex >= 0) && _selected != null && _beforeEditSnapshot != null)
+        {
+            _selected.CopyFrom(_beforeEditSnapshot);
+        }
+
+        _isDrawing = false;
+        _isDraggingSelection = false;
+        _activeHandleIndex = -1;
+        _draftItem = null;
+        _beforeEditSnapshot = null;
+        _cropPreviewRect = WpfRect.Empty;
+        RenderCanvas();
     }
 
     private void Canvas_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_activeHandleIndex >= 0 && _selected != null && _beforeEditSnapshot != null)
         {
-            Mouse.Capture(null);
-            var after = _selected.Clone();
-            _history.Execute(new ModifyAnnotationCommand(_selected, _beforeEditSnapshot, after, RenderCanvas));
+            var target = _selected;
+            var before = _beforeEditSnapshot;
             _activeHandleIndex = -1;
             _beforeEditSnapshot = null;
+            Mouse.Capture(null);
+
+            var after = target.Clone();
+            _history.Execute(new ModifyAnnotationCommand(target, before, after, RenderCanvas));
             return;
         }
 
         if (_isDraggingSelection && _selected != null && _beforeEditSnapshot != null)
         {
-            Mouse.Capture(null);
-            var after = _selected.Clone();
-            if (Math.Abs(after.X1 - _beforeEditSnapshot.X1) > 0.5 || Math.Abs(after.Y1 - _beforeEditSnapshot.Y1) > 0.5)
-            {
-                _history.Execute(new ModifyAnnotationCommand(_selected, _beforeEditSnapshot, after, RenderCanvas));
-            }
+            var target = _selected;
+            var before = _beforeEditSnapshot;
             _isDraggingSelection = false;
             _beforeEditSnapshot = null;
+            Mouse.Capture(null);
+
+            var after = target.Clone();
+            if (Math.Abs(after.X1 - before.X1) > 0.5 || Math.Abs(after.Y1 - before.Y1) > 0.5)
+            {
+                _history.Execute(new ModifyAnnotationCommand(target, before, after, RenderCanvas));
+            }
             return;
         }
 
@@ -419,6 +481,7 @@ public partial class EditorWindow : Window
                     {
                         _baseBitmap.Dispose();
                         _baseBitmap = newBmp;
+                        _cachedBaseSource = null;
                         _annotations = newItems;
                         _selected = null;
                         RenderCanvas();
@@ -789,7 +852,7 @@ public partial class EditorWindow : Window
     private void CopyFlattened()
     {
         var finalImg = AnnotationRenderer.RenderFlattened(
-            _baseBitmap, _annotations, BorderCheck.IsChecked == true, ShadowCheck.IsChecked == true);
+            _baseBitmap, _cachedBaseSource, _annotations, BorderCheck.IsChecked == true, ShadowCheck.IsChecked == true);
         ScreenCaptureService.CopyToClipboard(finalImg);
         SetStatus("Imagen copiada al portapapeles (lista para pegar).");
     }
@@ -797,7 +860,7 @@ public partial class EditorWindow : Window
     private void SaveQuick()
     {
         var finalImg = AnnotationRenderer.RenderFlattened(
-            _baseBitmap, _annotations, BorderCheck.IsChecked == true, ShadowCheck.IsChecked == true);
+            _baseBitmap, _cachedBaseSource, _annotations, BorderCheck.IsChecked == true, ShadowCheck.IsChecked == true);
         var path = _settingsService.BuildDefaultFilePath(_settings);
         ScreenCaptureService.SaveBitmapSource(finalImg, path, _settings.ImageFormat, _settings.JpegQuality);
         SetStatus($"Guardado en: {path}");
@@ -823,7 +886,7 @@ public partial class EditorWindow : Window
                 _ => SaveImageFormat.Png
             };
             var finalImg = AnnotationRenderer.RenderFlattened(
-                _baseBitmap, _annotations, BorderCheck.IsChecked == true, ShadowCheck.IsChecked == true);
+                _baseBitmap, _cachedBaseSource, _annotations, BorderCheck.IsChecked == true, ShadowCheck.IsChecked == true);
             ScreenCaptureService.SaveBitmapSource(finalImg, dlg.FileName, fmt, _settings.JpegQuality);
             SetStatus($"Guardado en: {dlg.FileName}");
         }

@@ -12,6 +12,7 @@ namespace GreenCap.App.Services;
 public sealed class TrayIconService : IDisposable
 {
     private readonly NotifyIcon _notifyIcon;
+    private readonly ContextMenuStrip _contextMenu;
     private readonly Icon _trayIcon;
     private readonly ToolStripMenuItem _regionItem;
     private readonly ToolStripMenuItem _scrollItem;
@@ -31,7 +32,7 @@ public sealed class TrayIconService : IDisposable
     {
         _trayIcon = LoadAppIcon();
 
-        var menu = new ContextMenuStrip
+        _contextMenu = new ContextMenuStrip
         {
             ShowImageMargin = false
         };
@@ -45,23 +46,23 @@ public sealed class TrayIconService : IDisposable
         var settingsItem = new ToolStripMenuItem("Configuración...", null, (_, _) => OpenSettingsRequested?.Invoke(this, EventArgs.Empty));
         var exitItem = new ToolStripMenuItem("Salir", null, (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty));
 
-        menu.Items.Add(_regionItem);
-        menu.Items.Add(_scrollItem);
-        menu.Items.Add(_windowItem);
-        menu.Items.Add(fullItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(_readAloudItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(folderItem);
-        menu.Items.Add(settingsItem);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(exitItem);
+        _contextMenu.Items.Add(_regionItem);
+        _contextMenu.Items.Add(_scrollItem);
+        _contextMenu.Items.Add(_windowItem);
+        _contextMenu.Items.Add(fullItem);
+        _contextMenu.Items.Add(new ToolStripSeparator());
+        _contextMenu.Items.Add(_readAloudItem);
+        _contextMenu.Items.Add(new ToolStripSeparator());
+        _contextMenu.Items.Add(folderItem);
+        _contextMenu.Items.Add(settingsItem);
+        _contextMenu.Items.Add(new ToolStripSeparator());
+        _contextMenu.Items.Add(exitItem);
 
         _notifyIcon = new NotifyIcon
         {
             Icon = _trayIcon,
             Text = "screenCap — Captura de pantalla",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = _contextMenu,
             Visible = true
         };
 
@@ -125,7 +126,9 @@ public sealed class TrayIconService : IDisposable
     public void Dispose()
     {
         _notifyIcon.Visible = false;
+        _notifyIcon.ContextMenuStrip = null;
         _notifyIcon.Dispose();
+        _contextMenu.Dispose();
         _trayIcon.Dispose();
     }
 }

@@ -27,6 +27,16 @@ public static class AnnotationRenderer
         bool addBorder,
         bool addDropShadow)
     {
+        return RenderFlattened(baseBitmap, cachedBaseSource: null, annotations, addBorder, addDropShadow);
+    }
+
+    public static BitmapSource RenderFlattened(
+        Bitmap baseBitmap,
+        BitmapSource? cachedBaseSource,
+        IReadOnlyList<AnnotationItem> annotations,
+        bool addBorder,
+        bool addDropShadow)
+    {
         int imgW = baseBitmap.Width;
         int imgH = baseBitmap.Height;
 
@@ -34,31 +44,54 @@ public static class AnnotationRenderer
         int totalW = imgW + pad * 2;
         int totalH = imgH + pad * 2;
 
-        // Aplicar filtros de privacidad (Blur / Pixelate) sobre una copia del bitmap base
-        Bitmap workingBase = new(baseBitmap);
+        bool hasPrivacyFilters = false;
+        for (int i = 0; i < annotations.Count; i++)
+        {
+            var kind = annotations[i].Kind;
+            if (kind == EditorTool.Blur || kind == EditorTool.Pixelate)
+            {
+                hasPrivacyFilters = true;
+                break;
+            }
+        }
+
+        Bitmap? workingBase = null;
         try
         {
-            foreach (var item in annotations)
+            BitmapSource baseSource;
+            if (!hasPrivacyFilters && cachedBaseSource != null)
             {
-                if (item.Kind == EditorTool.Blur || item.Kind == EditorTool.Pixelate)
-                {
-                    var b = item.Bounds;
-                    var rect = new DrawingRect(
-                        (int)Math.Round(b.X),
-                        (int)Math.Round(b.Y),
-                        Math.Max(1, (int)Math.Round(b.Width)),
-                        Math.Max(1, (int)Math.Round(b.Height)));
-
-                    Bitmap filtered = item.Kind == EditorTool.Blur
-                        ? PrivacyFilters.ApplyBoxBlur(workingBase, rect, item.BlurRadius, passes: 2)
-                        : PrivacyFilters.ApplyPixelate(workingBase, rect, item.PixelBlockSize);
-
-                    workingBase.Dispose();
-                    workingBase = filtered;
-                }
+                baseSource = cachedBaseSource;
             }
+            else
+            {
+                // Aplicar filtros de privacidad (Blur / Pixelate) sobre una copia del bitmap base
+                workingBase = new Bitmap(baseBitmap);
+                if (hasPrivacyFilters)
+                {
+                    foreach (var item in annotations)
+                    {
+                        if (item.Kind == EditorTool.Blur || item.Kind == EditorTool.Pixelate)
+                        {
+                            var b = item.Bounds;
+                            var rect = new DrawingRect(
+                                (int)Math.Round(b.X),
+                                (int)Math.Round(b.Y),
+                                Math.Max(1, (int)Math.Round(b.Width)),
+                                Math.Max(1, (int)Math.Round(b.Height)));
 
-            var baseSource = ScreenCaptureService.ToBitmapSource(workingBase);
+                            Bitmap filtered = item.Kind == EditorTool.Blur
+                                ? PrivacyFilters.ApplyBoxBlur(workingBase, rect, item.BlurRadius, passes: 2)
+                                : PrivacyFilters.ApplyPixelate(workingBase, rect, item.PixelBlockSize);
+
+                            workingBase.Dispose();
+                            workingBase = filtered;
+                        }
+                    }
+                }
+
+                baseSource = ScreenCaptureService.ToBitmapSource(workingBase);
+            }
 
             var visual = new DrawingVisual();
             using (var dc = visual.RenderOpen())
@@ -115,7 +148,7 @@ public static class AnnotationRenderer
         }
         finally
         {
-            workingBase.Dispose();
+            workingBase?.Dispose();
         }
     }
 

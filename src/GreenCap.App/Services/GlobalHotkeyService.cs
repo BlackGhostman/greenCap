@@ -30,7 +30,8 @@ public sealed class GlobalHotkeyService : IDisposable
             Height = 0,
             PositionX = 0,
             PositionY = 0,
-            WindowStyle = 0
+            WindowStyle = 0,
+            ParentWindow = NativeMethods.HWND_MESSAGE
         };
 
         _hwndSource = new HwndSource(parameters);

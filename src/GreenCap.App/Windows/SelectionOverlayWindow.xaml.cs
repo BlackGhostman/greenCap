@@ -358,8 +358,7 @@ public partial class SelectionOverlayWindow : Window
         _isClosingInternally = true;
         try
         {
-            if (IsLoaded)
-                Close();
+            Close();
         }
         catch
         {

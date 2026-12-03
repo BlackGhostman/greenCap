@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GreenCap.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a5b725ab9811110a5a5ff9565a54376e8aea50b4")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fd98cc2d15c8300db1b7fce6802a4df936e79169")]
 [assembly: System.Reflection.AssemblyProductAttribute("GreenCap.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GreenCap.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

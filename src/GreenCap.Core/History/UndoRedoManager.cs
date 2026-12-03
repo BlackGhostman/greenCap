@@ -34,7 +34,13 @@ public sealed class UndoRedoManager
         _undoStack.AddLast(command);
         while (_undoStack.Count > _maxCapacity)
         {
+            var dropped = _undoStack.First!.Value;
             _undoStack.RemoveFirst();
+            (dropped as IDisposable)?.Dispose();
+        }
+        foreach (var redoCmd in _redoStack)
+        {
+            (redoCmd as IDisposable)?.Dispose();
         }
         _redoStack.Clear();
         StateChanged?.Invoke(this, EventArgs.Empty);
@@ -65,6 +71,14 @@ public sealed class UndoRedoManager
 
     public void Clear()
     {
+        foreach (var cmd in _undoStack)
+        {
+            (cmd as IDisposable)?.Dispose();
+        }
+        foreach (var cmd in _redoStack)
+        {
+            (cmd as IDisposable)?.Dispose();
+        }
         _undoStack.Clear();
         _redoStack.Clear();
         StateChanged?.Invoke(this, EventArgs.Empty);

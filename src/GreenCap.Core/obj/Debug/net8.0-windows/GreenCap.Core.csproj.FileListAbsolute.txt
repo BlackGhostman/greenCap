@@ -1,0 +1,13 @@
+D:\codigo\screenCap\src\GreenCap.Core\bin\Debug\net8.0-windows\GreenCap.Core.deps.json
+D:\codigo\screenCap\src\GreenCap.Core\bin\Debug\net8.0-windows\GreenCap.Core.dll
+D:\codigo\screenCap\src\GreenCap.Core\bin\Debug\net8.0-windows\GreenCap.Core.pdb
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\GreenCap.Core.GeneratedMSBuildEditorConfig.editorconfig
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\GreenCap.Core.AssemblyInfoInputs.cache
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\GreenCap.Core.AssemblyInfo.cs
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\GreenCap.Core.csproj.CoreCompileInputs.cache
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\GreenCap.Core.sourcelink.json
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\GreenCap.Core.dll
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\refint\GreenCap.Core.dll
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\GreenCap.Core.pdb
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\ref\GreenCap.Core.dll
+D:\codigo\screenCap\src\GreenCap.Core\obj\Debug\net8.0-windows\GreenCap.D5C69822.Up2Date

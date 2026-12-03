@@ -3,6 +3,8 @@ using System.Drawing;
 using System.IO;
 using System.Windows;
 using System.Windows.Forms;
+using System.Windows.Interop;
+using System.Windows.Media;
 using GreenCap.App.Services;
 using GreenCap.App.Windows;
 using GreenCap.Core.Models;
@@ -20,19 +22,47 @@ public partial class App : System.Windows.Application
     private AppSettings _settings = null!;
 
     private bool _isCapturing;
+    private bool _isHandlingUnhandledException;
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Evita bloqueos del hilo UI de WPF (DirectX/D3D9 SyncFlush) cuando el editor queda abierto
+        // tras suspensión de monitor, bloqueo de sesión, cambios de DPI o reinicio del driver de video.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+
         base.OnStartup(e);
 
         DispatcherUnhandledException += (_, args) =>
         {
             args.Handled = true;
-            System.Windows.MessageBox.Show(
-                $"Ocurrió un error inesperado en screenCap:\n{args.Exception.Message}",
-                "screenCap",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            LogUnhandledException("DispatcherUnhandledException", args.Exception);
+
+            if (_isHandlingUnhandledException)
+                return;
+
+            _isHandlingUnhandledException = true;
+            try
+            {
+                _trayService?.ShowBalloon(
+                    "Error inesperado en screenCap",
+                    args.Exception.Message,
+                    ToolTipIcon.Error,
+                    4000);
+            }
+            catch
+            {
+                // Ignorar si la bandeja aún no está inicializada o falló
+            }
+            finally
+            {
+                _isHandlingUnhandledException = false;
+            }
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogUnhandledException("UnobservedTaskException", args.Exception);
+            args.SetObserved();
         };
 
         _singleInstanceMutex = new Mutex(true, @"Local\screenCap_SingleInstance_Mutex", out bool createdNew);
@@ -58,14 +88,14 @@ public partial class App : System.Windows.Application
         }
 
         _trayService = new TrayIconService(_settings);
-        _trayService.CaptureRegionRequested += async (_, _) => await StartRegionCaptureAsync(OverlaySelectionMode.Region);
-        _trayService.CaptureScrollRequested += async (_, _) => await StartScrollCaptureAsync();
-        _trayService.CaptureWindowRequested += async (_, _) => await StartRegionCaptureAsync(OverlaySelectionMode.Window);
-        _trayService.CaptureFullScreenRequested += (_, _) => CaptureFullScreen();
-        _trayService.ReadAloudRequested += async (_, _) => await StartReadAloudCaptureAsync();
-        _trayService.OpenFolderRequested += (_, _) => OpenCapturesFolder();
-        _trayService.OpenSettingsRequested += (_, _) => OpenSettings();
-        _trayService.ExitRequested += (_, _) => Shutdown();
+        _trayService.CaptureRegionRequested += (_, _) => Dispatcher.BeginInvoke(async () => await StartRegionCaptureAsync(OverlaySelectionMode.Region));
+        _trayService.CaptureScrollRequested += (_, _) => Dispatcher.BeginInvoke(async () => await StartScrollCaptureAsync());
+        _trayService.CaptureWindowRequested += (_, _) => Dispatcher.BeginInvoke(async () => await StartRegionCaptureAsync(OverlaySelectionMode.Window));
+        _trayService.CaptureFullScreenRequested += (_, _) => Dispatcher.BeginInvoke(async () => await CaptureFullScreenAsync());
+        _trayService.ReadAloudRequested += (_, _) => Dispatcher.BeginInvoke(async () => await StartReadAloudCaptureAsync());
+        _trayService.OpenFolderRequested += (_, _) => Dispatcher.BeginInvoke(OpenCapturesFolder);
+        _trayService.OpenSettingsRequested += (_, _) => Dispatcher.BeginInvoke(OpenSettings);
+        _trayService.ExitRequested += (_, _) => Dispatcher.BeginInvoke(() => Shutdown());
 
         if (_settings.ReadAloudHotkeyKey == 0)
         {
@@ -188,13 +218,13 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private void CaptureFullScreen()
+    private async Task CaptureFullScreenAsync()
     {
         if (_isCapturing) return;
         _isCapturing = true;
         try
         {
-            Thread.Sleep(120);
+            await Task.Delay(120);
             using var full = ScreenCaptureService.CaptureVirtualScreen();
             HandlePostCapture(full, subtitle: "Pantalla completa");
         }
@@ -367,6 +397,24 @@ public partial class App : System.Windows.Application
     {
         if (_settings.ShowNotifications)
             _trayService.ShowBalloon(title, message, ToolTipIcon.Info, 2200);
+    }
+
+    private static void LogUnhandledException(string source, Exception ex)
+    {
+        try
+        {
+            var dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "screenCap");
+            Directory.CreateDirectory(dir);
+            var logPath = Path.Combine(dir, "error.log");
+            var entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {source}: {ex}{Environment.NewLine}{new string('-', 60)}{Environment.NewLine}";
+            File.AppendAllText(logPath, entry);
+        }
+        catch
+        {
+            // No bloquear si no se puede escribir el log
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

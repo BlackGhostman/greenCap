@@ -203,7 +203,7 @@ public sealed class ModifyAnnotationCommand : IEditorCommand
     }
 }
 
-public sealed class CropCanvasCommand : IEditorCommand
+public sealed class CropCanvasCommand : IEditorCommand, IDisposable
 {
     private readonly Func<Bitmap> _getBitmap;
     private readonly Action<Bitmap, List<AnnotationItem>> _applyState;
@@ -262,5 +262,13 @@ public sealed class CropCanvasCommand : IEditorCommand
         {
             _applyState(new Bitmap(_beforeBitmap), _beforeItems.Select(i => i.Clone()).ToList());
         }
+    }
+
+    public void Dispose()
+    {
+        _beforeBitmap?.Dispose();
+        _beforeBitmap = null;
+        _afterBitmap?.Dispose();
+        _afterBitmap = null;
     }
 }
